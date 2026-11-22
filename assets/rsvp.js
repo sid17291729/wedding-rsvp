@@ -22,16 +22,78 @@ const thankYouText = document.getElementById("thank-you-text");
 const formError = document.getElementById("form-error");
 const submitBtn = document.getElementById("submit-btn");
 
+const EVENT_KEYS = ["haldi", "cocktail", "wedding", "reception"];
+const eventCheckboxes = Array.from(form.querySelectorAll("input[data-event]"));
+const hasPerEventRsvp = eventCheckboxes.length > 0;
+const acceptAllBtn = document.getElementById("accept-all-btn");
+const declineAllBtn = document.getElementById("decline-all-btn");
+
 let idToken = null;
 let isEditing = false;
+let declinedExplicitly = false;
 
-// Guest count is irrelevant when declining — hide it then
-form.querySelectorAll("input[name='attending']").forEach((radio) => {
-  radio.addEventListener("change", () => {
-    const declining = form.attending.value === "No";
-    guestsField.classList.toggle("hidden", declining);
+function syncPerEventUI() {
+  if (!hasPerEventRsvp) return;
+  let checkedCount = 0;
+  eventCheckboxes.forEach((cb) => {
+    const item = cb.closest(".event-rsvp-item");
+    if (item) item.classList.toggle("is-checked", cb.checked);
+    if (cb.checked) checkedCount++;
   });
-});
+
+  const allChecked = checkedCount === eventCheckboxes.length;
+  const isDeclined = declinedExplicitly && checkedCount === 0;
+
+  if (acceptAllBtn) {
+    acceptAllBtn.classList.toggle("is-active", allChecked);
+    acceptAllBtn.setAttribute("aria-pressed", String(allChecked));
+  }
+  if (declineAllBtn) {
+    declineAllBtn.classList.toggle("is-active", isDeclined);
+    declineAllBtn.setAttribute("aria-pressed", String(isDeclined));
+  }
+  guestsField.classList.toggle("hidden", isDeclined);
+}
+
+if (hasPerEventRsvp) {
+  if (acceptAllBtn) {
+    acceptAllBtn.addEventListener("click", () => {
+      declinedExplicitly = false;
+      eventCheckboxes.forEach((cb) => {
+        cb.checked = true;
+      });
+      formError.classList.add("hidden");
+      syncPerEventUI();
+    });
+  }
+
+  if (declineAllBtn) {
+    declineAllBtn.addEventListener("click", () => {
+      declinedExplicitly = true;
+      eventCheckboxes.forEach((cb) => {
+        cb.checked = false;
+      });
+      formError.classList.add("hidden");
+      syncPerEventUI();
+    });
+  }
+
+  eventCheckboxes.forEach((cb) => {
+    cb.addEventListener("change", () => {
+      if (cb.checked) declinedExplicitly = false;
+      formError.classList.add("hidden");
+      syncPerEventUI();
+    });
+  });
+} else {
+  // Guest count is irrelevant when declining — hide it then
+  form.querySelectorAll("input[name='attending']").forEach((radio) => {
+    radio.addEventListener("change", () => {
+      const declining = form.attending.value === "No";
+      guestsField.classList.toggle("hidden", declining);
+    });
+  });
+}
 
 // --- Google sign-in -------------------------------------------------------
 
@@ -97,9 +159,33 @@ function prefillFromEntry(entry) {
   isEditing = true;
   if (entry.name) nameInput.value = entry.name;
   if (entry.phone) phoneInput.value = entry.phone;
-  if (entry.attending === "Yes") document.getElementById("attend-yes").checked = true;
-  if (entry.attending === "No") document.getElementById("attend-no").checked = true;
-  guestsField.classList.toggle("hidden", entry.attending === "No");
+
+  if (hasPerEventRsvp) {
+    const hasSavedEventChoice = EVENT_KEYS.some((key) => entry[key] === "Yes");
+    if (entry.attending === "No") {
+      declinedExplicitly = true;
+      eventCheckboxes.forEach((cb) => {
+        cb.checked = false;
+      });
+    } else if (hasSavedEventChoice) {
+      declinedExplicitly = false;
+      eventCheckboxes.forEach((cb) => {
+        cb.checked = entry[cb.dataset.event] === "Yes";
+      });
+    } else if (entry.attending === "Yes") {
+      // Legacy RSVP from before per-event selection existed: select all events on this link
+      declinedExplicitly = false;
+      eventCheckboxes.forEach((cb) => {
+        cb.checked = true;
+      });
+    }
+    syncPerEventUI();
+  } else {
+    if (entry.attending === "Yes") document.getElementById("attend-yes").checked = true;
+    if (entry.attending === "No") document.getElementById("attend-no").checked = true;
+    guestsField.classList.toggle("hidden", entry.attending === "No");
+  }
+
   if (entry.guests) guestsInput.value = entry.guests;
   if (entry.message) messageInput.value = entry.message;
 
@@ -150,12 +236,32 @@ form.addEventListener("submit", async (e) => {
     );
   }
 
+  let attending = "";
+  let selectedLabels = [];
+  const body = new URLSearchParams();
+
+  if (hasPerEventRsvp) {
+    const selected = eventCheckboxes.filter((cb) => cb.checked);
+    if (selected.length === 0 && !declinedExplicitly) {
+      return showFormError(
+        "Please select the events you'll attend, or choose Regretfully Decline."
+      );
+    }
+    attending = selected.length > 0 ? "Yes" : "No";
+    selectedLabels = selected.map((cb) => cb.dataset.label || cb.dataset.event);
+    body.set("per_event", "1");
+    EVENT_KEYS.forEach((key) => {
+      const cb = eventCheckboxes.find((c) => c.dataset.event === key);
+      body.set(key, cb && cb.checked ? "Yes" : "");
+    });
+  } else {
+    attending = form.attending.value;
+  }
+
   const label = submitBtn.textContent;
   submitBtn.disabled = true;
   submitBtn.textContent = isEditing ? "Updating…" : "Sending…";
 
-  const attending = form.attending.value;
-  const body = new URLSearchParams();
   body.set("action", "submit");
   body.set("credential", idToken);
   body.set("side", SIDE);
@@ -170,10 +276,14 @@ form.addEventListener("submit", async (e) => {
     const out = await res.json();
     if (out.result !== "success") throw new Error(out.error || "error");
 
-    thankYouText.textContent =
-      attending === "Yes"
-        ? "We can't wait to celebrate with you!"
-        : "We're sorry you can't make it — thank you for letting us know.";
+    if (attending === "Yes") {
+      thankYouText.textContent = selectedLabels.length
+        ? "We can't wait to celebrate with you! Confirmed for: " + selectedLabels.join(", ") + "."
+        : "We can't wait to celebrate with you!";
+    } else {
+      thankYouText.textContent =
+        "We're sorry you can't make it — thank you for letting us know.";
+    }
     form.classList.add("hidden");
     formIntro.classList.add("hidden");
     thankYou.classList.remove("hidden");

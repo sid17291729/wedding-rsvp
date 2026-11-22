@@ -18,7 +18,17 @@
 
 var SPREADSHEET_ID = "1K8y7N59tV47CxEYDeZGzEnHppT_Xg7-TbchB7IKZ69Q";
 var DATA_SHEET = "RSVPs";
-var HEADERS = ["Timestamp", "Name", "Email", "Phone", "Attending", "Guests", "Message", "Side"];
+var BASE_HEADERS = ["Timestamp", "Name", "Email", "Phone", "Attending", "Guests", "Message", "Side"];
+var EVENT_KEYS = ["haldi", "cocktail", "wedding", "reception"];
+var EVENT_COLUMNS = {
+  haldi:     { header: "Haldi",     col: "I" },
+  cocktail:  { header: "Cocktail",  col: "J" },
+  wedding:   { header: "Wedding",   col: "K" },
+  reception: { header: "Reception", col: "L" }
+};
+var HEADERS = BASE_HEADERS.concat(
+  EVENT_KEYS.map(function (k) { return EVENT_COLUMNS[k].header; })
+);
 
 var INVITE_GROUPS = [
   "Bride - All Events",
@@ -27,6 +37,14 @@ var INVITE_GROUPS = [
   "Groom - All Events",
   "Groom - Wedding & Reception"
 ];
+
+var GROUP_EVENTS = {
+  "Bride - All Events":           ["haldi", "cocktail", "wedding", "reception"],
+  "Bride - Cocktail & Reception": ["cocktail", "reception"],
+  "Bride - Reception":            ["reception"],
+  "Groom - All Events":           [],
+  "Groom - Wedding & Reception":  []
+};
 
 // Must match GOOGLE_CLIENT_ID in assets/config.js.
 var CLIENT_ID = "973698773655-dels4j40amar5trtbm60eaombdrstrpm.apps.googleusercontent.com";
@@ -71,7 +89,35 @@ function doPost(e) {
 
       // action === "submit" -> globally unique per email across all links;
       // submitting on a different link updates Side and moves the entry to that tab.
+      var allowedEvents = GROUP_EVENTS[group] || [];
+      var eventValues = {};
+      for (var k = 0; k < EVENT_KEYS.length; k++) {
+        var key = EVENT_KEYS[k];
+        eventValues[key] = (allowedEvents.indexOf(key) !== -1 && p[key] === "Yes") ? "Yes" : "";
+      }
+
       var attending = p.attending || "";
+      if (allowedEvents.length > 0) {
+        var anyEventYes = false;
+        for (var m = 0; m < allowedEvents.length; m++) {
+          if (eventValues[allowedEvents[m]] === "Yes") {
+            anyEventYes = true;
+            break;
+          }
+        }
+        if (anyEventYes) {
+          attending = "Yes";
+        } else if (attending === "Yes" && !p.per_event) {
+          // Single-event (e.g. Bride - Reception) or legacy client without per-event fields:
+          // mark all allowed events for this link as Yes.
+          for (var n = 0; n < allowedEvents.length; n++) {
+            eventValues[allowedEvents[n]] = "Yes";
+          }
+        } else {
+          attending = "No";
+        }
+      }
+
       var guests = attending === "Yes" ? Number(p.guests || 0) : 0;
       var row = [
         new Date(),
@@ -81,7 +127,11 @@ function doPost(e) {
         attending,
         guests,
         p.message || "",
-        group
+        group,
+        eventValues.haldi,
+        eventValues.cocktail,
+        eventValues.wedding,
+        eventValues.reception
       ];
 
       var matches = findRowsByEmail(sheet, email);
@@ -128,10 +178,26 @@ function getDataSheet(ss) {
   ss = ss || SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName(DATA_SHEET);
   if (!sheet) sheet = ss.insertSheet(DATA_SHEET);
+  if (sheet.getMaxColumns() < HEADERS.length) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), HEADERS.length - sheet.getMaxColumns());
+  }
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
     sheet.setFrozenRows(1);
+  } else {
+    var headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
+    var current = headerRange.getValues()[0];
+    var needsUpdate = false;
+    for (var i = 0; i < HEADERS.length; i++) {
+      if (current[i] !== HEADERS[i]) {
+        needsUpdate = true;
+        break;
+      }
+    }
+    if (needsUpdate) {
+      headerRange.setValues([HEADERS]).setFontWeight("bold");
+    }
   }
   return sheet;
 }
@@ -139,7 +205,8 @@ function getDataSheet(ss) {
 function findRowsByEmail(sheet, email) {
   var last = sheet.getLastRow();
   if (last < 2) return [];
-  var rows = sheet.getRange(2, 1, last - 1, HEADERS.length).getValues();
+  var numCols = Math.min(HEADERS.length, sheet.getMaxColumns());
+  var rows = sheet.getRange(2, 1, last - 1, numCols).getValues();
   var matches = [];
   for (var i = 0; i < rows.length; i++) {
     if (String(rows[i][2]).toLowerCase() === email) {
@@ -151,13 +218,17 @@ function findRowsByEmail(sheet, email) {
 
 function rowToEntry(v) {
   return {
-    name: v[1],
-    email: v[2],
-    phone: String(v[3]).replace(/^'/, ""),
-    attending: v[4],
-    guests: v[5],
-    message: v[6],
-    side: v[7]
+    name: v[1] || "",
+    email: v[2] || "",
+    phone: String(v[3] || "").replace(/^'/, ""),
+    attending: v[4] || "",
+    guests: v[5] || 0,
+    message: v[6] || "",
+    side: v[7] || "",
+    haldi: v[8] || "",
+    cocktail: v[9] || "",
+    wedding: v[10] || "",
+    reception: v[11] || ""
   };
 }
 
@@ -213,6 +284,11 @@ function buildSideView(ss, side) {
   if (!sh) sh = ss.insertSheet(side);
   sh.clear();
 
+  var eventKeys = GROUP_EVENTS[side] || [];
+  var viewHeaders = BASE_HEADERS.concat(
+    eventKeys.map(function (k) { return EVENT_COLUMNS[k].header; })
+  );
+
   // Live headcount for this side
   sh.getRange("A1").setValue(side + " — Guests attending:");
   sh.getRange("B1").setFormula(sumAttendingFormula(side));
@@ -222,17 +298,45 @@ function buildSideView(ss, side) {
   sh.getRange("B3").setFormula(countFormula(side, "No"));
   sh.getRange("A1:A3").setFontWeight("bold");
 
+  // Per-event guest headcount summary for links with per-event RSVP
+  if (eventKeys.length > 0) {
+    for (var i = 0; i < eventKeys.length; i++) {
+      var ev = EVENT_COLUMNS[eventKeys[i]];
+      sh.getRange(i + 1, 4).setValue(ev.header + " — Guests:").setFontWeight("bold");
+      sh.getRange(i + 1, 5).setFormula(sumEventGuestsFormula(side, ev.col));
+    }
+  }
+
   // Live, auto-updating list of just this side's responses
-  var headerRow = 5;
-  sh.getRange(headerRow, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
+  var headerRow = Math.max(5, eventKeys.length + 2);
+  sh.getRange(headerRow, 1, 1, viewHeaders.length).setValues([viewHeaders]).setFontWeight("bold");
+
+  var rangeExpr;
+  if (eventKeys.length === 0) {
+    rangeExpr = DATA_SHEET + "!A2:H";
+  } else if (eventKeys.length === EVENT_KEYS.length) {
+    rangeExpr = DATA_SHEET + "!A2:L";
+  } else {
+    var parts = [DATA_SHEET + "!A2:H"];
+    for (var j = 0; j < eventKeys.length; j++) {
+      var col = EVENT_COLUMNS[eventKeys[j]].col;
+      parts.push(DATA_SHEET + "!" + col + "2:" + col);
+    }
+    rangeExpr = "{" + parts.join(", ") + "}";
+  }
+
   sh.getRange(headerRow + 1, 1).setFormula(
-    '=IFERROR(FILTER(' + DATA_SHEET + '!A2:H, ' + DATA_SHEET + '!H2:H="' + side + '"), "No responses yet")'
+    '=IFERROR(FILTER(' + rangeExpr + ', ' + DATA_SHEET + '!H2:H="' + side + '"), "No responses yet")'
   );
   sh.setFrozenRows(headerRow);
 }
 
 function sumAttendingFormula(side) {
   return '=SUMIFS(' + DATA_SHEET + '!F:F,' + DATA_SHEET + '!H:H,"' + side + '",' + DATA_SHEET + '!E:E,"Yes")';
+}
+
+function sumEventGuestsFormula(side, eventCol) {
+  return '=SUMIFS(' + DATA_SHEET + '!F:F,' + DATA_SHEET + '!H:H,"' + side + '",' + DATA_SHEET + '!' + eventCol + ':' + eventCol + ',"Yes")';
 }
 
 function countFormula(side, answer) {

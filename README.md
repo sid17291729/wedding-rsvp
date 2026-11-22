@@ -6,20 +6,21 @@ saves every response into a Google Sheet.
 - **Groom's side (`siddharth/`):**
   - `siddharth/` → All 4 events (Haldi, Sangeet, Wedding, Reception)
   - `siddharth/wedding-reception/` → Wedding & Reception
-- **Bride's side (`nandita/`):**
-  - `nandita/` → All 4 events (Haldi Ceremony, Cocktail, Wedding Ceremony, Wedding Reception)
-  - `nandita/cocktail-reception/` → Cocktail & Wedding Reception
-  - `nandita/reception/` → Wedding Reception only
+- **Bride's side (`nandita/`, with per-event RSVP & Accept All on multi-event links):**
+  - `nandita/x7k2/` → All 4 events (Haldi Ceremony, Cocktail, Wedding Ceremony, Wedding Reception)
+  - `nandita/m4p9/` → Cocktail & Wedding Reception
+  - `nandita/q3v8/` → Wedding Reception only
 - `index.html` → simple landing page linking to both main pages (optional to share)
 
 Guests sign in with Google, so each person has **one globally unique RSVP they
 can come back and edit** (if they submit again on a different invitation link,
 their entry automatically moves to that link's tab). All responses are stored in
 a single **RSVPs** tab (columns Timestamp, Name, Email, Phone, Attending,
-Guests, Message, Side), and **5 live, auto-updating tabs** (`Bride - All Events`,
-`Bride - Cocktail & Reception`, `Bride - Reception`, `Groom - All Events`, and
-`Groom - Wedding & Reception`) are generated in the same sheet — each with its
-own headcount summary at the top.
+Guests, Message, Side, Haldi, Cocktail, Wedding, Reception), and **5 live,
+auto-updating tabs** (`Bride - All Events`, `Bride - Cocktail & Reception`,
+`Bride - Reception`, `Groom - All Events`, and `Groom - Wedding & Reception`)
+are generated in the same sheet — each with its own headcount summary at the
+top (including per-event guest counts on the Bride's tabs).
 
 ## Setup — Part 1: Google Sign-In (OAuth Client ID)
 
@@ -81,8 +82,8 @@ tagged with their side, and the Groom/Bride views update automatically.
    deployment*, set Source to **Deploy from a branch**, branch `main`,
    folder `/ (root)`. Save.
 3. After a minute, your URLs will be live:
-   - Groom's side: `https://<your-username>.github.io/wedding-rsvp/siddharth/`
-   - Bride's side: `https://<your-username>.github.io/wedding-rsvp/nandita/`
+   - Groom's side: `https://<your-username>.github.io/wedding-rsvp/siddharth/` and `.../siddharth/wedding-reception/`
+   - Bride's side: `https://<your-username>.github.io/wedding-rsvp/nandita/x7k2/`, `.../nandita/m4p9/`, and `.../nandita/q3v8/`
 
 Share each link with the respective side's guests.
 
