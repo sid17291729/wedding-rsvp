@@ -75,6 +75,14 @@ body {
   margin-bottom: 0.75rem;
 }
 
+.monogram-img {
+  display: block;
+  height: 68px;
+  width: auto;
+  margin: 0 auto 0.85rem;
+  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.75));
+}
+
 h1 {
   font-family: "Cormorant Garamond", Georgia, serif;
   font-weight: 600;
