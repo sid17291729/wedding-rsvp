@@ -1,14 +1,14 @@
 /**
  * Wedding RSVP backend — Google-login RSVP with one editable entry per email.
  *
- * All responses are stored in a single master "RSVPs" tab. Five live, filtered
- * views (3 for Bride's links, 2 for Groom's links) are generated in separate
+ * All responses are stored in a single master "RSVPs" tab. Six live, filtered
+ * views (4 for Bride's links, 2 for Groom's links) are generated in separate
  * tabs within the same spreadsheet for sharing with organizers.
  *
  * One-time setup after pasting this file:
  *   1. Set CLIENT_ID below to the same OAuth Client ID the website uses.
  *   2. In the editor, select setupSheets from the function list and click Run
- *      (authorize when prompted). This creates the RSVPs tab and all 5 link tabs.
+ *      (authorize when prompted). This creates the RSVPs tab and all 6 link tabs.
  *   3. Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone).
  *
  * After any later edit, redeploy with Deploy -> Manage deployments -> Edit ->
@@ -21,10 +21,10 @@ var DATA_SHEET = "RSVPs";
 var BASE_HEADERS = ["Timestamp", "Name", "Email", "Phone", "Attending", "Guests", "Message", "Side"];
 var EVENT_KEYS = ["haldi", "cocktail", "wedding", "reception"];
 var EVENT_COLUMNS = {
-  haldi:     { header: "Haldi",     col: "I" },
-  cocktail:  { header: "Cocktail",  col: "J" },
-  wedding:   { header: "Wedding",   col: "K" },
-  reception: { header: "Reception", col: "L" }
+  haldi:     { header: "Haldi",     col: "I", index: 9 },
+  cocktail:  { header: "Cocktail",  col: "J", index: 10 },
+  wedding:   { header: "Wedding",   col: "K", index: 11 },
+  reception: { header: "Reception", col: "L", index: 12 }
 };
 var HEADERS = BASE_HEADERS.concat(
   EVENT_KEYS.map(function (k) { return EVENT_COLUMNS[k].header; })
@@ -33,6 +33,7 @@ var HEADERS = BASE_HEADERS.concat(
 var INVITE_GROUPS = [
   "Bride - All Events",
   "Bride - Cocktail & Reception",
+  "Bride - Wedding",
   "Bride - Reception",
   "Groom - All Events",
   "Groom - Wedding & Reception"
@@ -41,6 +42,7 @@ var INVITE_GROUPS = [
 var GROUP_EVENTS = {
   "Bride - All Events":           ["haldi", "cocktail", "wedding", "reception"],
   "Bride - Cocktail & Reception": ["cocktail", "reception"],
+  "Bride - Wedding":              ["wedding"],
   "Bride - Reception":            ["reception"],
   "Groom - All Events":           [],
   "Groom - Wedding & Reception":  []
@@ -82,9 +84,13 @@ function doPost(e) {
       var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
       var sheet = getDataSheet(ss);
 
-      // Ensure this link's dedicated tab exists in the spreadsheet
-      if (INVITE_GROUPS.indexOf(group) !== -1 && !ss.getSheetByName(group)) {
-        buildSideView(ss, group);
+      // Ensure this link's dedicated tab exists and has up-to-date event columns
+      if (INVITE_GROUPS.indexOf(group) !== -1) {
+        var viewSheet = ss.getSheetByName(group);
+        var needsEventCols = (GROUP_EVENTS[group] || []).length > 0;
+        if (!viewSheet || (needsEventCols && !viewSheet.getRange("D1").getValue())) {
+          buildSideView(ss, group);
+        }
       }
 
       // action === "submit" -> globally unique per email across all links;
@@ -252,11 +258,11 @@ function json(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// --- One-time setup: build the master tab and the 5 link view tabs --------
+// --- One-time setup: build the master tab and the 6 link view tabs --------
 
 /**
  * Run this once from the editor. Creates the RSVPs master tab (if missing)
- * and rebuilds the 5 live tabs (3 Bride links + 2 Groom links). Safe to
+ * and rebuilds the 6 live tabs (4 Bride links + 2 Groom links). Safe to
  * re-run; it only rewrites the view tabs, never the master data.
  */
 function setupSheets() {
@@ -288,6 +294,9 @@ function buildSideView(ss, side) {
   var viewHeaders = BASE_HEADERS.concat(
     eventKeys.map(function (k) { return EVENT_COLUMNS[k].header; })
   );
+  if (sh.getMaxColumns() < viewHeaders.length) {
+    sh.insertColumnsAfter(sh.getMaxColumns(), viewHeaders.length - sh.getMaxColumns());
+  }
 
   // Live headcount for this side
   sh.getRange("A1").setValue(side + " — Guests attending:");
@@ -311,22 +320,23 @@ function buildSideView(ss, side) {
   var headerRow = Math.max(5, eventKeys.length + 2);
   sh.getRange(headerRow, 1, 1, viewHeaders.length).setValues([viewHeaders]).setFontWeight("bold");
 
-  var rangeExpr;
+  var filterFormula;
   if (eventKeys.length === 0) {
-    rangeExpr = DATA_SHEET + "!A2:H";
+    filterFormula = 'FILTER(' + DATA_SHEET + '!A2:H, ' + DATA_SHEET + '!H2:H="' + side + '")';
   } else if (eventKeys.length === EVENT_KEYS.length) {
-    rangeExpr = DATA_SHEET + "!A2:L";
+    filterFormula = 'FILTER(' + DATA_SHEET + '!A2:L, ' + DATA_SHEET + '!H2:H="' + side + '")';
   } else {
-    var parts = [DATA_SHEET + "!A2:H"];
+    var colIndexes = [1, 2, 3, 4, 5, 6, 7, 8];
     for (var j = 0; j < eventKeys.length; j++) {
-      var col = EVENT_COLUMNS[eventKeys[j]].col;
-      parts.push(DATA_SHEET + "!" + col + "2:" + col);
+      colIndexes.push(EVENT_COLUMNS[eventKeys[j]].index);
     }
-    rangeExpr = "{" + parts.join(", ") + "}";
+    filterFormula =
+      'CHOOSECOLS(FILTER(' + DATA_SHEET + '!A2:L, ' + DATA_SHEET + '!H2:H="' + side + '"), ' +
+      colIndexes.join(", ") + ')';
   }
 
   sh.getRange(headerRow + 1, 1).setFormula(
-    '=IFERROR(FILTER(' + rangeExpr + ', ' + DATA_SHEET + '!H2:H="' + side + '"), "No responses yet")'
+    '=IFERROR(' + filterFormula + ', "No responses yet")'
   );
   sh.setFrozenRows(headerRow);
 }
