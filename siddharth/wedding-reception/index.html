@@ -103,17 +103,32 @@
           <input type="tel" id="phone" name="phone" required autocomplete="tel" inputmode="tel" pattern="[0-9+\-\s\(\)]{7,15}" title="Please enter a valid phone number" placeholder="e.g. 98765 43210" />
         </div>
 
-        <div class="field">
+        <div class="field" id="rsvp-events-field">
           <label>Will you be attending?</label>
           <div class="choice-row">
-            <span>
-              <input type="radio" id="attend-yes" name="attending" value="Yes" required />
-              <label class="choice" for="attend-yes">Joyfully Accept</label>
-            </span>
-            <span>
-              <input type="radio" id="attend-no" name="attending" value="No" />
-              <label class="choice" for="attend-no">Regretfully Decline</label>
-            </span>
+            <button type="button" class="choice-btn" id="accept-all-btn" aria-pressed="false">Joyfully Accept All</button>
+            <button type="button" class="choice-btn" id="decline-all-btn" aria-pressed="false">Regretfully Decline</button>
+          </div>
+          <p class="event-rsvp-hint">Or choose the events you&rsquo;ll attend:</p>
+          <div class="event-rsvp-list">
+            <label class="event-rsvp-item">
+              <input type="checkbox" name="event_wedding" value="Yes" data-event="wedding" data-label="Wedding Ceremony" />
+              <span class="event-rsvp-box" aria-hidden="true"></span>
+              <span class="event-rsvp-info">
+                <span class="event-rsvp-name">Wedding Ceremony</span>
+                <span class="event-rsvp-meta">25 Feb (Thu) &middot; 11:00 AM Onwards</span>
+              </span>
+              <span class="event-rsvp-status" aria-hidden="true">Yes</span>
+            </label>
+            <label class="event-rsvp-item">
+              <input type="checkbox" name="event_reception" value="Yes" data-event="reception" data-label="Wedding Reception" />
+              <span class="event-rsvp-box" aria-hidden="true"></span>
+              <span class="event-rsvp-info">
+                <span class="event-rsvp-name">Wedding Reception</span>
+                <span class="event-rsvp-meta">25 Feb (Thu) &middot; 7:30 PM Onwards</span>
+              </span>
+              <span class="event-rsvp-status" aria-hidden="true">Yes</span>
+            </label>
           </div>
         </div>
 
@@ -142,6 +157,6 @@
 
   <script src="https://accounts.google.com/gsi/client"></script>
   <script src="../../assets/config.js?v=2"></script>
-  <script src="../../assets/rsvp.js"></script>
+  <script src="../../assets/rsvp.js?v=2"></script>
 </body>
 </html>

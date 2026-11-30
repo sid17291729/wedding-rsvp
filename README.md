@@ -3,7 +3,7 @@
 A static RSVP website with two separate invitation URLs (one per side) that
 saves every response into a Google Sheet.
 
-- **Groom's side (`siddharth/`):**
+- **Groom's side (`siddharth/`, with per-event RSVP & Accept All):**
   - `siddharth/` → All 4 events (Haldi, Sangeet, Wedding, Reception)
   - `siddharth/wedding-reception/` → Wedding & Reception
 - **Bride's side (`nandita/`, with per-event RSVP & Accept All on multi-event links):**
@@ -17,12 +17,12 @@ Guests sign in with Google, so each person has **one globally unique RSVP they
 can come back and edit** (if they submit again on a different invitation link,
 their entry automatically moves to that link's tab). All responses are stored in
 a single **RSVPs** tab (columns Timestamp, Name, Email, Phone, Attending,
-Guests, Message, Side, Haldi, Cocktail, Wedding, Reception), and **6 live,
-auto-updating tabs** (`Bride - All Events`, `Bride - Cocktail & Reception`,
-`Bride - Wedding`, `Bride - Reception`, `Groom - All Events`, and
-`Groom - Wedding & Reception`)
-are generated in the same sheet — each with its own headcount summary at the
-top (including per-event guest counts on the Bride's tabs).
+Guests, Message, Side, Haldi, Sangeet / Cocktail, Wedding, Reception), and
+**6 live, auto-updating tabs** (`Bride - All Events`,
+`Bride - Cocktail & Reception`, `Bride - Wedding`, `Bride - Reception`,
+`Groom - All Events`, and `Groom - Wedding & Reception`) are generated in the
+same sheet — each with its own overall and per-event headcount summary at the
+top.
 
 ## Setup — Part 1: Google Sign-In (OAuth Client ID)
 
