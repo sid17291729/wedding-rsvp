@@ -21,6 +21,46 @@ const thankYou = document.getElementById("thank-you");
 const thankYouText = document.getElementById("thank-you-text");
 const formError = document.getElementById("form-error");
 const submitBtn = document.getElementById("submit-btn");
+const card = form.closest(".card");
+
+let loadingOverlay = null;
+let loadingTitle = null;
+
+function ensureLoadingOverlay() {
+  if (loadingOverlay || !card) return;
+  loadingOverlay = document.createElement("div");
+  loadingOverlay.className = "rsvp-loading-overlay hidden";
+  loadingOverlay.setAttribute("role", "status");
+  loadingOverlay.setAttribute("aria-live", "polite");
+  loadingOverlay.innerHTML =
+    '<div class="rsvp-loading-box">' +
+      '<div class="rsvp-spinner" aria-hidden="true"></div>' +
+      '<p class="rsvp-loading-title"></p>' +
+      '<p class="rsvp-loading-sub">Please wait a moment while we confirm your response.</p>' +
+    '</div>';
+  loadingTitle = loadingOverlay.querySelector(".rsvp-loading-title");
+  card.appendChild(loadingOverlay);
+}
+
+function setSubmittingState(active, editing) {
+  ensureLoadingOverlay();
+  if (active) {
+    form.setAttribute("aria-busy", "true");
+    submitBtn.disabled = true;
+    submitBtn.classList.add("is-loading");
+    submitBtn.textContent = editing ? "Updating…" : "Sending…";
+    if (loadingOverlay) {
+      loadingTitle.textContent = editing ? "Updating your RSVP…" : "Saving your RSVP…";
+      loadingOverlay.classList.remove("hidden");
+    }
+  } else {
+    form.removeAttribute("aria-busy");
+    submitBtn.classList.remove("is-loading");
+    if (loadingOverlay) {
+      loadingOverlay.classList.add("hidden");
+    }
+  }
+}
 
 const EVENT_KEYS = ["haldi", "cocktail", "wedding", "reception"];
 const eventCheckboxes = Array.from(form.querySelectorAll("input[data-event]"));
@@ -31,6 +71,9 @@ const declineAllBtn = document.getElementById("decline-all-btn");
 let idToken = null;
 let isEditing = false;
 let declinedExplicitly = false;
+const isLocalPreview =
+  (location.hostname === "localhost" || location.hostname === "127.0.0.1") &&
+  new URLSearchParams(location.search).has("preview");
 
 function syncPerEventUI() {
   if (!hasPerEventRsvp) return;
@@ -259,8 +302,7 @@ form.addEventListener("submit", async (e) => {
   }
 
   const label = submitBtn.textContent;
-  submitBtn.disabled = true;
-  submitBtn.textContent = isEditing ? "Updating…" : "Sending…";
+  setSubmittingState(true, isEditing);
 
   body.set("action", "submit");
   body.set("credential", idToken);
@@ -272,9 +314,13 @@ form.addEventListener("submit", async (e) => {
   body.set("message", messageInput.value);
 
   try {
-    const res = await fetch(SCRIPT_URL, { method: "POST", body });
-    const out = await res.json();
-    if (out.result !== "success") throw new Error(out.error || "error");
+    if (isLocalPreview) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    } else {
+      const res = await fetch(SCRIPT_URL, { method: "POST", body });
+      const out = await res.json();
+      if (out.result !== "success") throw new Error(out.error || "error");
+    }
 
     if (attending === "Yes") {
       thankYouText.textContent = selectedLabels.length
@@ -284,10 +330,13 @@ form.addEventListener("submit", async (e) => {
       thankYouText.textContent =
         "We're sorry you can't make it — thank you for letting us know.";
     }
+    setSubmittingState(false);
     form.classList.add("hidden");
     formIntro.classList.add("hidden");
     thankYou.classList.remove("hidden");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (err) {
+    setSubmittingState(false);
     const code = String(err.message);
     showFormError(
       code === "auth"
@@ -337,4 +386,14 @@ function initEventCardsReveal() {
 }
 
 initEventCardsReveal();
-initGoogleSignIn();
+if (isLocalPreview) {
+  idToken = "local-preview";
+  signinGate.classList.add("hidden");
+  formIntro.classList.remove("hidden");
+  form.classList.remove("hidden");
+  nameInput.value = "Priya Verma";
+  emailInput.value = "priya.preview@example.com";
+  signedInAs.textContent = "Local preview mode (no data will be saved)";
+} else {
+  initGoogleSignIn();
+}
