@@ -3,9 +3,10 @@
 A static RSVP website with two separate invitation URLs (one per side) that
 saves every response into a Google Sheet.
 
-- **Groom's side (`siddharth/`, with per-event RSVP & Accept All):**
+- **Groom's side (`siddharth/`, with per-event RSVP & Accept All on multi-event links):**
   - `siddharth/` → All 4 events (Haldi, Sangeet, Wedding, Reception)
   - `siddharth/wedding-reception/` → Wedding & Reception
+  - `siddharth/reception/` → Reception only (4 March, Bharuch)
 - **Bride's side (`nandita/`, with per-event RSVP & Accept All on multi-event links):**
   - `nandita/x7k2/` → All 4 events (Haldi Ceremony, Cocktail, Wedding Ceremony, Wedding Reception)
   - `nandita/m4p9/` → Cocktail & Wedding Reception
@@ -18,9 +19,9 @@ can come back and edit** (if they submit again on a different invitation link,
 their entry automatically moves to that link's tab). All responses are stored in
 a single **RSVPs** tab (columns Timestamp, Name, Email, Phone, Attending,
 Guests, Message, Side, Haldi, Sangeet / Cocktail, Wedding, Reception), and
-**6 live, auto-updating tabs** (`Bride - All Events`,
+**7 live, auto-updating tabs** (`Bride - All Events`,
 `Bride - Cocktail & Reception`, `Bride - Wedding & Reception`, `Bride - Reception`,
-`Groom - All Events`, and `Groom - Wedding & Reception`) are generated in the
+`Groom - All Events`, `Groom - Wedding & Reception`, and `Bharuch - Reception`) are generated in the
 same sheet — each with its own overall and per-event headcount summary at the
 top.
 
@@ -53,8 +54,8 @@ top.
 2. **Extensions → Apps Script**, delete any code, and paste the full contents
    of [`apps-script/Code.gs`](apps-script/Code.gs). Save (Ctrl+S).
 3. In the editor's function dropdown, select **setupSheets** and click **Run**.
-   Authorize when prompted. This creates the **RSVPs** master tab and the 6 live
-   per-link tabs (4 for Bride's links, 2 for Groom's links).
+   Authorize when prompted. This creates the **RSVPs** master tab and the 7 live
+   per-link tabs (4 for Bride's links, 3 for Groom's links).
 4. **Deploy → New deployment → Web app** → *Execute as* **Me**, *Who has
    access* **Anyone** → **Deploy**, authorize, and copy the **Web app URL**
    (`https://script.google.com/macros/s/AKfycb.../exec`).
@@ -84,7 +85,7 @@ tagged with their side, and the Groom/Bride views update automatically.
    deployment*, set Source to **Deploy from a branch**, branch `main`,
    folder `/ (root)`. Save.
 3. After a minute, your URLs will be live:
-   - Groom's side: `https://<your-username>.github.io/wedding-rsvp/siddharth/` and `.../siddharth/wedding-reception/`
+   - Groom's side: `https://<your-username>.github.io/wedding-rsvp/siddharth/`, `.../siddharth/wedding-reception/`, and `.../siddharth/reception/`
    - Bride's side: `https://<your-username>.github.io/wedding-rsvp/nandita/x7k2/`, `.../nandita/m4p9/`, `.../nandita/k9b4/`, and `.../nandita/q3v8/`
 
 Share each link with the respective side's guests.
