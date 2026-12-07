@@ -9,7 +9,7 @@ saves every response into a Google Sheet.
 - **Bride's side (`nandita/`, with per-event RSVP & Accept All on multi-event links):**
   - `nandita/x7k2/` → All 4 events (Haldi Ceremony, Cocktail, Wedding Ceremony, Wedding Reception)
   - `nandita/m4p9/` → Cocktail & Wedding Reception
-  - `nandita/k9b4/` → Wedding Ceremony only
+  - `nandita/k9b4/` → Wedding Ceremony & Wedding Reception
   - `nandita/q3v8/` → Wedding Reception only
 - `index.html` → simple landing page linking to both main pages (optional to share)
 
@@ -19,7 +19,7 @@ their entry automatically moves to that link's tab). All responses are stored in
 a single **RSVPs** tab (columns Timestamp, Name, Email, Phone, Attending,
 Guests, Message, Side, Haldi, Sangeet / Cocktail, Wedding, Reception), and
 **6 live, auto-updating tabs** (`Bride - All Events`,
-`Bride - Cocktail & Reception`, `Bride - Wedding`, `Bride - Reception`,
+`Bride - Cocktail & Reception`, `Bride - Wedding & Reception`, `Bride - Reception`,
 `Groom - All Events`, and `Groom - Wedding & Reception`) are generated in the
 same sheet — each with its own overall and per-event headcount summary at the
 top.
