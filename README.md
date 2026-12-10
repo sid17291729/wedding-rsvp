@@ -4,9 +4,9 @@ A static RSVP website with two separate invitation URLs (one per side) that
 saves every response into a Google Sheet.
 
 - **Groom's side (`siddharth/`, with per-event RSVP & Accept All on multi-event links):**
-  - `siddharth/` → All 4 events (Haldi, Sangeet, Wedding, Reception)
-  - `siddharth/wedding-reception/` → Wedding & Reception
-  - `siddharth/reception/` → Reception only (4th March, Bharuch)
+  - `siddharth/a4m7/` → All 4 events (Haldi, Sangeet, Wedding, Reception)
+  - `siddharth/p8c3/` → Wedding & Reception
+  - `siddharth/v2n5/` → Reception only (4th March, Bharuch)
 - **Bride's side (`nandita/`, with per-event RSVP & Accept All on multi-event links):**
   - `nandita/x7k2/` → All 4 events (Haldi Ceremony, Cocktail, Wedding Ceremony, Wedding Reception)
   - `nandita/m4p9/` → Cocktail & Wedding Reception
@@ -85,7 +85,7 @@ tagged with their side, and the Groom/Bride views update automatically.
    deployment*, set Source to **Deploy from a branch**, branch `main`,
    folder `/ (root)`. Save.
 3. After a minute, your URLs will be live:
-   - Groom's side: `https://<your-username>.github.io/wedding-rsvp/siddharth/`, `.../siddharth/wedding-reception/`, and `.../siddharth/reception/`
+   - Groom's side: `https://<your-username>.github.io/wedding-rsvp/siddharth/a4m7/`, `.../siddharth/p8c3/`, and `.../siddharth/v2n5/`
    - Bride's side: `https://<your-username>.github.io/wedding-rsvp/nandita/x7k2/`, `.../nandita/m4p9/`, `.../nandita/k9b4/`, and `.../nandita/q3v8/`
 
 Share each link with the respective side's guests.
