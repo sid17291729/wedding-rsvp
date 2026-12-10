@@ -6,7 +6,7 @@ saves every response into a Google Sheet.
 - **Groom's side (`siddharth/`, with per-event RSVP & Accept All on multi-event links):**
   - `siddharth/` → All 4 events (Haldi, Sangeet, Wedding, Reception)
   - `siddharth/wedding-reception/` → Wedding & Reception
-  - `siddharth/reception/` → Reception only (4 March, Bharuch)
+  - `siddharth/reception/` → Reception only (4th March, Bharuch)
 - **Bride's side (`nandita/`, with per-event RSVP & Accept All on multi-event links):**
   - `nandita/x7k2/` → All 4 events (Haldi Ceremony, Cocktail, Wedding Ceremony, Wedding Reception)
   - `nandita/m4p9/` → Cocktail & Wedding Reception
